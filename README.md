@@ -8,7 +8,7 @@ Jiyun Song, Jeonghyeon Kim, Kelechi Kenneth Anosike
 ## Challenge:
 Develop an autonomous approach for TEM focus and astigmatism correction, and STEM probe-corrector tuning using Ronchigrams
 
-# Our solution: Directional Phase Probing (DPP Lite)
+# Our solution: Directional Phase Probing (DPP)
 
 **How bent stripes reveal lens errors in a microscope**
 
