@@ -41,7 +41,7 @@ The team's own tests also added detector noise: shot noise at 2 electrons per pi
 | Budget | 60 frames, 120 s | 150 frames, 300 s |
 | Score | 100 × (1 − *pe*/4), where *pe* is the phase error at the point resolution in units of π/4 | 100 while the largest phase inside 30 mrad stays within π/4, then falling off |
 
-The microscope is sealed. The code may only call `set`, `aberrations` and `acquire`, and it uses only `numpy` and `scipy`. Final ranking uses secret seeds and averages the two tasks.
+The code may only call `set`, `aberrations` and `acquire`, and it uses only `numpy` and `scipy`. Final ranking uses secret seeds and averages the two tasks.
 
 ## How it works: STEM
 
