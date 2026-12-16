@@ -1,4 +1,4 @@
-"""Directional Phase Probing Lite (DPP Lite) for autonomous TEM and STEM alignment.
+"""Directional Phase Probing (DPP) for autonomous TEM and STEM alignment.
 
 Call align(tem, task) with the restricted TEM-view microscope.
 
