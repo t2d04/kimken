@@ -740,7 +740,7 @@ def curvature(x, y):
 
 
 def capture(scope, k, phi, e, rep, r, blur, initial=None):
-    """Wide capture range via three A1 settings, shared principle with method 1.
+    """Estimate the local lens response using three A1 settings.
 
     The two demodulated components determine a local slope response. Spatial
     gradients give two equations for its product with the unknown Hessian.

@@ -1,187 +1,186 @@
-# Microscopy Hackathon 3
-## University of Florida Site
+# Directional Phase Probing (DPP)
 
+**MIC HACK 3 · University of Florida Site**  
+International Machine Learning for Microscopy Hackathon · 15–17 December 2026  
 Jiyun Song, Jeonghyeon Kim, Kelechi Kenneth Anosike
 
-# Challenge 3.8: Autonomous TEM/STEM Alignment (Roberto dos Reis, Northwestern University)
+**Challenge 3.8 · Autonomous TEM/STEM Alignment**  
+Challenge by Roberto dos Reis, Northwestern University
 
-## Challenge:
-Develop an autonomous approach for TEM focus and astigmatism correction, and STEM probe-corrector tuning using Ronchigrams
+[Presentation](presentation.pdf) · [Submission](submission.py) · [Results](#results) · [Run the tests](#run-the-tests)
 
-# Our solution: Directional Phase Probing (DPP)
+**How much should we adjust a lens when a stripe bends?** We make a known change to the lens, measure the image response and use it to estimate the unknown aberrations. In STEM we measure brightness changes along stripes in a Ronchigram. In TEM we compare the Fourier spectra of two images taken with different probe directions.
 
-**How bent stripes reveal lens errors in a microscope**
-
-This is our entry for MIC HACK 3, the International Machine Learning for Microscopy Hackathon (15–17 Dec 2026). It runs on the [TEM-view](https://github.com/Advanced-EM/TEM-view/tree/54f8bba11a448ea0872020695580ede2923d27b8) digital twin at 200 kV.
-
-The function `align(tem, task)` in [`submission.py`](submission.py) aligns both the TEM objective lens and the STEM probe corrector. It works only from the images it acquires and the commands it sets.
-
-![Simulated Ronchigrams with straight stripes (no error), tilted stripes (extra astigmatism) and bent stripes (horizontal coma)](figures/stripes_tilt_bend.png)
+![Simulated Ronchigrams showing straight stripes after alignment, tilted stripes with astigmatism and bent stripes with horizontal coma](figures/stripes_tilt_bend.png)
 
 ## Results
 
-| | TEM (`tem-focus-stig`) | STEM (`corrector-ronch`) |
-|---|---|---|
-| Score on seeds 1–200 | **100** in all 200 runs | **100** in all 200 runs |
-| Frames per run, on average (budget) | **2.00** (60) | **7.84** (150) |
-| Time per run (limit) | about 2 s (120 s) | about 2 s (300 s) |
-| Largest phase error, in units of π/4 | 0.002 | 0.68 (full score up to 1) |
+DPP scored **100/100 in all 400 standard trials** at 200 kV using the official TEM-view evaluator locally. We ran seeds **1–200 in each mode**. The controller also passed [all 114 additional noise tests](#robustness).
 
-**Leaderboard score (mean of both tasks): 100.** These numbers come from the official `evaluate.py`, re-run on 16 Dec 2026. The output is in [`results/`](results).
+| Standard trials | TEM | STEM |
+|---|---:|---:|
+| Trials scoring 100/100 | 200/200 | 200/200 |
+| Mean frames per alignment | **2.00** | **7.84** |
+| Frame budget | 60 | 150 |
+| Mean runtime in the saved runs | 1.69 s | 1.64 s |
+| Time limit | 120 s | 300 s |
+| Largest phase error across trials, in units of π/4 | 0.002 | 0.68 |
 
-The team's own tests also added detector noise: shot noise at 2 electrons per pixel, detector blur, image jitter, missing pixels and readout noise. All 114 of those runs passed. TEM passed 54 of 54 with 26.59 frames on average, and STEM passed 60 of 60 with 41.10 frames on average (see [Robustness](#robustness)).
+TEM used two frames every time. STEM stopped after seven frames in 118 trials, nine frames in 80 trials and eleven frames in two trials. The standard evaluation records cover [seeds 1–20](results/submission_seeds_1-20.json) and [seeds 21–200](results/submission_seeds_21-200.json). Runtime depends on the computer. The competition uses private seeds for the final ranking.
 
 ## Task details
 
-| | TEM: `tem-focus-stig` | STEM: `corrector-ronch` |
+| | TEM (`tem-focus-stig`) | STEM (`corrector-ronch`) |
 |---|---|---|
-| Hidden errors | Defocus and two-fold astigmatism | The ten corrector coefficients: C1, A1, B2, A2, C3 and A3 |
-| What the code sees | 224 × 224 TEM images | 256 × 256 Ronchigrams (45 mrad aperture) |
+| Hidden errors | Defocus and twofold astigmatism | Ten real coefficients across C1, A1, B2, A2, C3 and A3 |
+| Images | 224 × 224 TEM images | 256 × 256 Ronchigrams with a 45 mrad aperture |
 | Goal | Scherzer focus (−65.8 nm) with no astigmatism | A flat phase inside 30 mrad |
-| Budget | 60 frames, 120 s | 150 frames, 300 s |
-| Score | 100 × (1 − *pe*/4), where *pe* is the phase error at the point resolution in units of π/4 | 100 while the largest phase inside 30 mrad stays within π/4, then falling off |
+| Scoring | The evaluator rounds 100 × max(0, 1 − *pe*/4), where *pe* is the phase error at point resolution in units of π/4. | The score is 100 for a maximum phase error of at most π/4 inside 30 mrad and falls as the error increases. |
 
-The code may only call `set`, `aberrations` and `acquire`, and it uses only `numpy` and `scipy`. Final ranking uses secret seeds and averages the two tasks.
+The entry point [`align(tem, task)`](submission.py) uses acquired images, pixel calibration, public task settings and its own lens commands. It calls only `set`, `aberrations` and `acquire` on the microscope. Its only external Python dependencies are NumPy and SciPy.
 
-## How it works: STEM
+## How DPP works in STEM
 
-### 1. A probe that turns the Ronchigram into stripes
+### 1. Form straight stripes
 
-Defocus *f* and two-fold astigmatism *A* add these phases across the beam directions (*x*, *y*):
+Let *x* and *y* be small beam angles along the axes of twofold astigmatism. Defocus *f* and astigmatism *A* add two phase terms, where $\lambda$ is the electron wavelength.
 
-$$\phi_\text{defocus} = \frac{\pi}{\lambda}\,f\,(x^2+y^2), \qquad \phi_\text{astigmatism} = \frac{\pi}{\lambda}\,A\,(x^2-y^2)$$
+$$
+\phi_{\text{defocus}} = \frac{\pi}{\lambda}\,f\,(x^2+y^2), \qquad \phi_{\text{astigmatism}} = \frac{\pi}{\lambda}\,A\,(x^2-y^2)
+$$
 
-When *A* = *f* the *y*² terms cancel, and the added phase varies along *x* only:
+When *A* = *f*, the *y*² terms cancel. The added phase varies only along *x*.
 
-$$\phi = \frac{\pi}{\lambda}\,2f\,x^2$$
+$$
+\phi = \frac{\pi}{\lambda}\,2f\,x^2
+$$
 
-Rays that share the same *x* then sample nearly the same spot on the film, so the Ronchigram becomes a set of straight stripes. We call this setting a **directional phase probe**.
+Rays with the same *x* sample nearly the same spot on the film. With small residual aberrations, the Ronchigram shows approximately straight stripes. We call this lens setting a **directional phase probe**.
 
 ![Defocus alone and astigmatism alone give speckle. Matched together they give straight stripes](figures/stripes_form.png)
 
-### 2. Lens errors tilt or bend the stripes
+### 2. Measure how lens errors disturb the stripes
 
-With no remaining error, the brightness stays constant along each stripe. Extra astigmatism tilts the stripes and coma bends them (figure at the top). Any error therefore shows up as brightness that changes **along** a stripe.
+In an aligned image, brightness stays nearly constant along each stripe away from the aperture edge. In the opening example, astigmatism tilts the stripes and horizontal coma bends them. A fixed detector column then crosses bright and dark bands. DPP measures this change in brightness along the expected stripe direction.
 
-### 3. The brightness slope measures the phase curvature
+### 3. Connect brightness slopes to phase curvature
 
-At every pixel, the code measures the brightness slope along the stripe direction *t*. Two frames with tiny opposite probe offsets, *e* = ±0.4 nm, show how strongly each pixel responds:
+Let *s* run across the stripes and *t* along them. We acquire two frames $I_+$ and $I_-$ with opposite transverse settings $+e$ and $-e$, where $e=0.4$ nm. Their difference estimates the local response along *t*.
 
-$$g_t \approx \frac{I_+ - I_-}{2e\,t}$$
+$$
+g_t \approx \frac{I_+ - I_-}{2e\,t}
+$$
 
-The response across the stripes, $g_s$, comes from the spatial derivative across them. Each aberration mode *j* has a known phase pattern $B_j$. Its curvature then predicts the slope:
+Near *t* = 0 this division amplifies noise. The fit excludes that central band and the outer aperture region. The gradient across the stripes supplies the response $g_s$. For each aberration *j*, $B_j$ is its known reduced path pattern and $a_j$ is its unknown strength. The second derivatives of those patterns predict the measured slope.
 
-$$\frac{\partial I}{\partial t} \approx \sum_{j=1}^{10} a_j \left( g_s\,\frac{\partial^2 B_j}{\partial s\,\partial t} + g_t\,\frac{\partial^2 B_j}{\partial t^2} \right)$$
+$$
+\frac{\partial I}{\partial t} \approx \sum_{j=1}^{10} a_j \left( g_s\,\frac{\partial^2 B_j}{\partial s\,\partial t} + g_t\,\frac{\partial^2 B_j}{\partial t^2} \right)
+$$
 
-### 4. Rotating the probe separates the errors
+### 4. Rotate the probe to separate the errors
 
-Seen from one direction, some modes look alike: defocus and astigmatism, for example, give matching maps. That view pins down only 8 of the 10 coefficients. After the probe turns by 54° the maps differ, so two directions together determine all ten.
+One direction constrains eight independent combinations of the ten coefficients in this model. For example, defocus and one component of astigmatism can produce proportional response maps. Turning the probe by **54°** changes which combinations we can observe. With sufficient image contrast, the two directions together constrain all ten coefficients.
 
-### 5. Fitting all ten coefficients at once
+### 5. Fit all ten coefficients at once
 
-The measured slopes **b** and the ten response maps (the columns of *J*) give a weighted least-squares problem:
+Each pixel supplies a measured brightness slope $b_i$. The ten columns of $J$ describe how each aberration affects that slope. We choose the coefficient vector $\mathbf{a}$ that minimizes the weighted sum of squared residuals. The weights $w_i$ give more influence to reliable measurements.
 
-$$\mathbf{a}^\ast = \arg\min_{\mathbf{a}} \sum_i w_i \left[b_i - (J\mathbf{a})_i\right]^2 \quad\Longrightarrow\quad \left(J^\mathsf{T} W J\right)\mathbf{a} = J^\mathsf{T} W\,\mathbf{b}$$
+$$
+\mathbf{a}^\ast = \arg\min_{\mathbf{a}} \sum_i w_i \left[b_i - (J\mathbf{a})_i\right]^2 \quad\Longrightarrow\quad \left(J^\mathsf{T} W J\right)\mathbf{a} = J^\mathsf{T} W\,\mathbf{b}
+$$
 
-**Worked example.** We added +260.00 nm of horizontal coma to the simulation. The controller was not told this value. Two probe directions gave 22,688 slopes, and the fit recovered **+259.98 nm**. On the same data, the weighted residual is 37.91 at a trial value of +100 nm and falls to 2.17 at the best fit.
+**Worked example.** We added +260.00 nm of horizontal coma without giving the controller that value. The two directions supplied 11,344 slopes each, for **22,688 measurements**. The weighted sum of squared residuals fell from 37.91 at a trial value of +100 nm to 2.17 at the best fit of **+259.98 nm**.
 
-![Measured slopes, model prediction and residuals, with the weighted residual plotted against trial coma](figures/least_squares_fit.png)
+![Measured slopes, model prediction and residuals, with the weighted sum of squared residuals plotted against trial coma](figures/least_squares_fit.png)
 
-### 6. The opposite correction straightens the stripes
+### 6. Apply the opposite correction
 
-The code applies the negative of every estimated coefficient. In the example that is −259.98 nm of coma, after seven frames in total. The same probe then gives straight stripes, and with the probe off the centre of the Ronchigram is uniform.
+After seven frames the controller applied −259.98 nm of horizontal coma. The same probe then produced straight stripes. In the rightmost image we kept the correction and removed the temporary defocus and astigmatism used to create the stripes. The center looks nearly uniform. The three diagnostic images were acquired separately from the seven alignment frames.
 
-![Bent stripes before correction, straight stripes after, and a uniform Ronchigram with the probe off](figures/correction.png)
+![Bent stripes before correction, straight stripes after correction and a nearly uniform center with the test phase off](figures/correction.png)
 
-### The STEM controller, step by step (`correct`)
+### The STEM acquisition sequence
 
-1. **Start (3 frames).** The code takes three frames with small A1 offsets 120° apart. High-frequency differences between the frames show whether the data are noisy. On clean data, one robust fit of the triplet gives a first estimate of all ten coefficients (`_probe_start`, `_coarse_triplet`).
-2. **Directional pairs (2 frames each).** It uses up to four probe directions, starting at 17.8° and 71.8°. Each takes two frames with the ±0.4 nm offsets.
-   - The first two use the bent-stripe equations above (`_transverse_system`).
-   - Later ones compare whole stripe profiles (`line_system`).
-   - All pairs feed one least-squares system. Built-in checks stop the loop once the fit has converged, usually after two or three pairs. That makes 7 or 9 frames in total, and 11 in 2 of 200 runs.
-3. **Noisy data, or a supplied chromatic profile.** The code switches to the full DPP route with repeated frames (`capture`, `dual`, `lines`).
-4. **Applying the result.** Defocus is rounded to the 0.1 nm knob step, and a small C3 offset cancels the rounding error. If the budget runs out, the last complete update is kept. If anything fails, every knob returns to zero.
+1. **Initial estimate, three frames.** On clean data the controller applies three small A1 offsets. The physical astigmatism axes are approximately **4°, 64° and 124°**, spaced by **60°**. For an axis angle $\theta$, the A1 coefficient vector is proportional to $(\cos 2\theta,\sin 2\theta)$, so those settings are **120° apart in coefficient space**. High-frequency differences between the first two frames help estimate noise. A robust fit of the triplet gives the first estimate of all ten coefficients (`_probe_start`, `_coarse_triplet`).
+2. **Directional measurements, two frames per direction.** The first two probe axes are 17.8° and 71.8°. The 54° turn helps separate coefficients that give similar responses in the first direction. Each pair uses opposite transverse settings (`_transverse_system`). If needed, up to two further pairs constrain the fit using whole stripe profiles (`line_system`). The controller accounts for the lens changes between pairs and checks the residuals before stopping.
+3. **Noise and chromatic spread.** When the images are noisy or a calibrated focal spread is supplied, the controller adjusts the probe strength and the number of repeated exposures (`capture`, `dual`, `lines`).
+4. **Final setting.** The defocus control has a 0.1 nm step. A small C3 adjustment minimizes the largest phase error from rounding over the target disk. If the frame budget runs out, the controller keeps the last complete update. On other acquisition or fitting errors, it resets the correction commands to zero.
 
-## How it works: TEM
+## How DPP works in TEM
 
-The TEM branch (`correct_tem`) uses the same directional idea in Fourier space:
+The TEM branch (`correct_tem`) looks for directional changes in Fourier rings.
 
-1. **Two directional probes (2 frames).** Each adds −12 nm of defocus plus an equal astigmatism along one axis, at 0° and at 60°. Each probe therefore adds phase along one direction only.
-2. **Removing the specimen.** The two complex image spectra are combined so that the specimen's own phase cancels (weak-phase model). What remains is twice the unknown lens phase.
-3. **Directional defocus.** Along each direction θ, the code reads the defocus from the ring phase. It then fits the pattern below with robust weighted least squares:
+1. **Take two images.** The controller combines −12 nm of defocus with a matching twofold astigmatism term along probe axes of 0° and 60°.
+2. **Separate lens phase from specimen phase.** In the weak-phase model, both spectra carry the same specimen phase. The controller forms two weighted combinations of the spectra, then multiplies one by the complex conjugate of the other. This cancels the specimen phase. Subtracting the known phase terms leaves twice the unknown lens phase.
+3. **Fit directional focus.** The radial change in phase gives the effective defocus at each angle $\theta$. A weighted fit separates mean defocus *f*, astigmatism magnitude *A* and axis $\alpha$.
 
-$$D(\theta) = f + A\cos\big[2(\theta-\alpha)\big]$$
+$$
+D(\theta) = f + A\cos\big[2(\theta-\alpha)\big]
+$$
 
-4. **Full image fit.** On the same two images, one thin phase-and-absorption specimen has to explain both images through the complete objective pupil. This refines *f*, *A* and *α* (`_refine`).
-5. **Fallback.** If that fit has not clearly converged, the code adds the third probe direction. For noisy images it also takes repeated frames (`_repeat_series`, `_average_tem`).
-6. **Correction.** The code sets the lens to the opposite of the estimate.
+4. **Refine the estimate.** A thin specimen model with phase and absorption must explain both images through the objective pupil. The fit refines the three lens parameters using the same two frames (`_refine`).
+5. **Check and correct.** If the fit is uncertain, the controller can add a third direction at 120° or repeat noisy measurements (`_repeat_series`, `_average_tem`). It then corrects the estimated errors relative to Scherzer focus.
 
 ## Robustness
 
-The team also tested the code with simulated detector noise:
-- shot noise at 2 electrons per pixel;
-- detector blur, image jitter, missing pixels and readout noise.
+We ran **114 additional simulations** with a detector model that alters frames before the controller receives them. The table counts trials that met the evaluator’s success criterion without execution errors. Repeated exposures count toward the frame budget.
 
-| Mode | Noise tests | Passed | Frames per run, on average |
-|---|---|---|---|
-| TEM | 6 conditions × 3 source profiles × 3 runs | 54/54 | 26.59 |
-| STEM | 12 conditions × 5 runs | 60/60 | 41.10 |
+| Mode | Test design | Passed | Mean frames | Results |
+|---|---|---:|---:|---|
+| TEM | 6 detector conditions × 3 source profiles × 3 runs | **54/54** | 26.59 | [TEM records](results/tem_noise.json) |
+| STEM | 12 detector conditions × 5 runs | **60/60** | 41.10 | [STEM records](results/stem_noise.json) |
 
-With noise, the code detects the problem itself and spends more frames. The team's own 400 standard runs also all passed, on its own set of 200 cases per task. They used 2.00 TEM frames and 8.01 STEM frames on average.
+The tests cover shot noise, readout noise, blur, jitter and detector faults. The TEM profiles also vary chromatic focal spread. The example below shows shot noise at a nominal **2 electrons per pixel**. We used this condition in 9 TEM and 5 STEM trials.
 
-![The same TEM and STEM frames before and after adding shot noise](figures/robustness.png)
+![The same TEM and STEM frames before and after adding shot noise at 2 electrons per pixel](figures/robustness.png)
 
-## Run it
+## Run the tests
 
-Set up the hackathon kit ([Advanced-EM/TEM-view-hackathon-2026](https://github.com/Advanced-EM/TEM-view-hackathon-2026)) as its README describes: TEM-view at the pinned commit and Node 20 or later. Then run this from the kit folder:
+Use Python 3.10 or later with NumPy and SciPy, Git and Node.js 20 or later. Run the commands from this repository's root. The [challenge kit](https://github.com/Advanced-EM/TEM-view-hackathon-2026/tree/8cc3755640e0c2b881a4c56113390a2a989ed2cc) and [TEM-view simulator](https://github.com/Advanced-EM/TEM-view/tree/54f8bba11a448ea0872020695580ede2923d27b8) are separate Git checkouts. The commands below assume both are next to this repository.
 
 ```bash
-python challenges/02-auto-alignment/evaluate.py path/to/submission.py --seeds 1-20 --out results.json
+KIT="../TEM-view-hackathon-2026"
+export TEMVIEW_ROOT="../TEM-view"
+git clone https://github.com/Advanced-EM/TEM-view-hackathon-2026.git "$KIT"
+git -C "$KIT" checkout 8cc3755640e0c2b881a4c56113390a2a989ed2cc
+git clone https://github.com/Advanced-EM/TEM-view.git "$TEMVIEW_ROOT"
+git -C "$TEMVIEW_ROOT" checkout 54f8bba11a448ea0872020695580ede2923d27b8
 ```
 
-Add `--task tem-focus-stig` or `--task corrector-ronch` to run a single task. Calling `align(tem, task, precision=True)` adds extra STEM fits, at the cost of more frames.
+If you already have both pinned checkouts, set `KIT` and `TEMVIEW_ROOT` to their paths and skip cloning. Use the evaluator inside the kit so it can import `temview_kit`. On first use the kit applies its supplied patches to the simulator.
 
-## Code map (`submission.py`)
+```bash
+mkdir -p replay
+EVALUATOR="$KIT/challenges/02-auto-alignment/evaluate.py"
+python "$EVALUATOR" submission.py --seeds 1-20 --out replay/submission_seeds_1-20.json
+python "$EVALUATOR" submission.py --seeds 21-200 --out replay/submission_seeds_21-200.json
+```
 
-| Part | Functions |
+For a quick check, use `--seeds 3`. Add `--task tem-focus-stig` or `--task corrector-ronch` for a single mode. The optional `precision=True` argument to `align` requests additional STEM fits. The reported results use the default settings.
+
+To reproduce the additional detector tests, run the [noise test script](tools/replay_noise.py) in the same shell. It writes `tem_noise.json` and `stem_noise.json` to `replay/` and prints the pass counts and mean frames.
+
+```bash
+python tools/replay_noise.py --kit "$KIT" --simulator "$TEMVIEW_ROOT" --out replay --workers 3
+```
+
+## Code map
+
+| Component | Functions in [`submission.py`](submission.py) |
 |---|---|
 | Entry point | `align` |
 | TEM | `correct_tem`, `tem_phase_probes`, `_phase_pairs`, `_demodulate`, `_directional_estimate`, `_refine`, `_repeat_series`, `_average_tem`, `_TEMCamera` |
-| STEM start | `_probe_start`, `_initial_stig`, `_coarse_triplet` |
+| STEM initialization | `_probe_start`, `_initial_stig`, `_coarse_triplet` |
 | STEM directional pairs | `stem_phase_probe`, `_directional_series`, `_transverse_system`, `line_system`, `curvature`, `_spatial_gradient` |
-| STEM noisy route | `capture`, `dual`, `projective`, `lines` |
-| Safety and knobs | `correct`, `Camera`, `bound`, `adjust` |
+| STEM noise handling | `capture`, `dual`, `projective`, `lines` |
+| Lens settings and limits | `correct`, `Camera`, `bound`, `adjust` |
 
-## How we got here
-
-| Version | Leaderboard | TEM frames | STEM frames |
-|---|---|---|---|
-| Kit baseline (`baseline_submission.py`; leaves the corrector as found) | 46.8 (seeds 1–10) | 8–12 | 0 |
-| First entry: CTF fit with bias correction, speckle-shift fit and flatness search | ≈ 99.6 (TEM 99.1, STEM 100; seeds 1–10) | 8–12 | 75 |
-| DPP, first version | 100 (seeds 1–20) | 3 | 15 |
-| **DPP, final (`submission.py`)** | **100 (seeds 1–200)** | **2** | **7.84 on average** |
-
-DPP keeps full marks with fewer frames. The cost is a smaller safety margin in STEM. The median phase error rose from about 0.03 to about 0.2 (in units of π/4). That is still well under the limit of 1, and the largest in our 200 runs was 0.68.
-
-## Repository layout
-
-```
-README.md                 this page
-submission.py             final entry (DPP): align(tem, task)
-presentation.pdf          slides
-figures/                  the images on this page, exported from the slides
-results/                  evaluate.py output for submission.py, seeds 1–200
-baseline_submission.py    the kit's baseline (by Roberto dos Reis)
-evaluate.py               the kit's evaluator (by Roberto dos Reis)
-submission_template.py    the kit's submission template
-```
+The repository also includes the kit’s [baseline](baseline_submission.py), [submission template](submission_template.py) and [evaluator](evaluate.py) for reference. Submit [`submission.py`](submission.py) for the alignment challenge.
 
 ## Limitations
 
-- All results come from TEM-view simulations. They do not guarantee the same outcome on a real instrument, on the private test seeds or under other kinds of noise.
-- The image models follow TEM-view's image formation, including its thin phase-and-absorption specimen. A real microscope would need its own calibration.
+These results describe TEM-view simulations at 200 kV. Real instruments require calibration of the detector, lens response and source spread. The models assume a sufficiently structured, stable specimen. Performance on a physical microscope, private competition seeds and other noise conditions remains unverified.
 
 ## Acknowledgements
 
-TEM-view and the alignment challenge are by Roberto dos Reis (Advanced-EM). We thank the MIC HACK 3 organizers.
+Roberto dos Reis (Advanced-EM, Northwestern University) developed TEM-view and the alignment challenge. We thank the MIC HACK 3 organizers.
