@@ -14,7 +14,7 @@ Develop an autonomous approach for TEM focus and astigmatism correction, and STE
 
 This is our entry for MIC HACK 3, the International Machine Learning for Microscopy Hackathon (15–17 Dec 2026). It runs on the [TEM-view](https://github.com/Advanced-EM/TEM-view/tree/54f8bba11a448ea0872020695580ede2923d27b8) digital twin at 200 kV.
 
-The function `align(tem, task)` in [`submission3.py`](submission3.py) aligns both the TEM objective lens and the STEM probe corrector. It works only from the images it acquires and the commands it sets.
+The function `align(tem, task)` in [`submission.py`](submission.py) aligns both the TEM objective lens and the STEM probe corrector. It works only from the images it acquires and the commands it sets.
 
 ![Simulated Ronchigrams with straight stripes (no error), tilted stripes (extra astigmatism) and bent stripes (horizontal coma)](figures/stripes_tilt_bend.png)
 
