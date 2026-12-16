@@ -160,15 +160,15 @@ Add `--task tem-focus-stig` or `--task corrector-ronch` to run a single task. Ca
 | Kit baseline (`baseline_submission.py`; leaves the corrector as found) | 46.8 (seeds 1–10) | 8–12 | 0 |
 | First entry: CTF fit with bias correction, speckle-shift fit and flatness search | ≈ 99.6 (TEM 99.1, STEM 100; seeds 1–10) | 8–12 | 75 |
 | DPP, first version | 100 (seeds 1–20) | 3 | 15 |
-| **DPP Lite, final (`submission3.py`)** | **100 (seeds 1–200)** | **2** | **7.84 on average** |
+| **DPP, final (`submission3.py`)** | **100 (seeds 1–200)** | **2** | **7.84 on average** |
 
-DPP Lite keeps full marks with fewer frames. The cost is a smaller safety margin in STEM. The median phase error rose from about 0.03 to about 0.2 (in units of π/4). That is still well under the limit of 1, and the largest in our 200 runs was 0.68.
+DPP keeps full marks with fewer frames. The cost is a smaller safety margin in STEM. The median phase error rose from about 0.03 to about 0.2 (in units of π/4). That is still well under the limit of 1, and the largest in our 200 runs was 0.68.
 
 ## Repository layout
 
 ```
 README.md                 this page
-submission3.py            final entry (DPP Lite): align(tem, task)
+submission3.py            final entry (DPP): align(tem, task)
 presentation_1.pptx       slides, with speaker notes
 figures/                  the images on this page, exported from the slides
 results/                  evaluate.py output for submission3.py, seeds 1–200
