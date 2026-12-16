@@ -137,12 +137,12 @@ With noise, the code detects the problem itself and spends more frames. The team
 Set up the hackathon kit ([Advanced-EM/TEM-view-hackathon-2026](https://github.com/Advanced-EM/TEM-view-hackathon-2026)) as its README describes: TEM-view at the pinned commit and Node 20 or later. Then run this from the kit folder:
 
 ```bash
-python challenges/02-auto-alignment/evaluate.py path/to/submission3.py --seeds 1-20 --out results.json
+python challenges/02-auto-alignment/evaluate.py path/to/submission.py --seeds 1-20 --out results.json
 ```
 
 Add `--task tem-focus-stig` or `--task corrector-ronch` to run a single task. Calling `align(tem, task, precision=True)` adds extra STEM fits, at the cost of more frames.
 
-## Code map (`submission3.py`)
+## Code map (`submission.py`)
 
 | Part | Functions |
 |---|---|
@@ -160,7 +160,7 @@ Add `--task tem-focus-stig` or `--task corrector-ronch` to run a single task. Ca
 | Kit baseline (`baseline_submission.py`; leaves the corrector as found) | 46.8 (seeds 1–10) | 8–12 | 0 |
 | First entry: CTF fit with bias correction, speckle-shift fit and flatness search | ≈ 99.6 (TEM 99.1, STEM 100; seeds 1–10) | 8–12 | 75 |
 | DPP, first version | 100 (seeds 1–20) | 3 | 15 |
-| **DPP, final (`submission3.py`)** | **100 (seeds 1–200)** | **2** | **7.84 on average** |
+| **DPP, final (`submission.py`)** | **100 (seeds 1–200)** | **2** | **7.84 on average** |
 
 DPP keeps full marks with fewer frames. The cost is a smaller safety margin in STEM. The median phase error rose from about 0.03 to about 0.2 (in units of π/4). That is still well under the limit of 1, and the largest in our 200 runs was 0.68.
 
@@ -168,10 +168,10 @@ DPP keeps full marks with fewer frames. The cost is a smaller safety margin in S
 
 ```
 README.md                 this page
-submission3.py            final entry (DPP): align(tem, task)
-presentation_1.pptx       slides, with speaker notes
+submission.py             final entry (DPP): align(tem, task)
+presentation.pdf          slides
 figures/                  the images on this page, exported from the slides
-results/                  evaluate.py output for submission3.py, seeds 1–200
+results/                  evaluate.py output for submission.py, seeds 1–200
 baseline_submission.py    the kit's baseline (by Roberto dos Reis)
 evaluate.py               the kit's evaluator (by Roberto dos Reis)
 submission_template.py    the kit's submission template
