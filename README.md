@@ -15,18 +15,18 @@ Challenge by Roberto dos Reis, Northwestern University
 
 ## Results
 
-DPP scored **100/100 in all 400 standard trials** at 200 kV using the official TEM-view evaluator locally. We ran seeds **1–200 in each mode**. The controller also passed [all 114 additional noise tests](#robustness).
+DPP scored **100/100 in all 400 standard trials** with the official TEM-view evaluator running locally at 200 kV. The [presentation](presentation.pdf) and [standard trial records](results/official_dpp.json) cover the same 200 seeds per mode (1–10, 641501–641590 and 941761–941860). DPP also passed [all 114 additional noise tests](#robustness).
 
 | Standard trials | TEM | STEM |
 |---|---:|---:|
 | Trials scoring 100/100 | 200/200 | 200/200 |
-| Mean frames per alignment | **2.00** | **7.84** |
+| Mean frames per alignment | **2.00** | **8.01** |
 | Frame budget | 60 | 150 |
-| Mean runtime in the saved runs | 1.69 s | 1.64 s |
+| Mean runtime in the saved runs | 1.10 s | 1.42 s |
 | Time limit | 120 s | 300 s |
-| Largest phase error across trials, in units of π/4 | 0.002 | 0.68 |
+| Largest phase error across trials, in units of π/4 | 0.002 | 0.71 |
 
-TEM used two frames every time. STEM stopped after seven frames in 118 trials, nine frames in 80 trials and eleven frames in two trials. The standard evaluation records cover [seeds 1–20](results/submission_seeds_1-20.json) and [seeds 21–200](results/submission_seeds_21-200.json). Runtime depends on the computer. The competition uses private seeds for the final ranking.
+Every TEM trial used two frames. STEM used seven frames in 102 trials, nine in 95 trials and eleven in three trials. That gives **1,602 frames across 200 STEM trials**, or **8.01 frames per alignment**. The competition uses private seeds for the final ranking.
 
 ## Task details
 
@@ -152,9 +152,11 @@ If you already have both pinned checkouts, set `KIT` and `TEMVIEW_ROOT` to their
 ```bash
 mkdir -p replay
 EVALUATOR="$KIT/challenges/02-auto-alignment/evaluate.py"
-python "$EVALUATOR" submission.py --seeds 1-20 --out replay/submission_seeds_1-20.json
-python "$EVALUATOR" submission.py --seeds 21-200 --out replay/submission_seeds_21-200.json
+SEEDS="1-10,641501-641590,941761-941860"
+python "$EVALUATOR" submission.py --seeds "$SEEDS" --out replay/official_dpp.json
 ```
+
+The [saved results](results/official_dpp.json) retain the controller hash and timings from the presentation run. The only change to `submission.py` since that run is a function docstring. A full replay matched the scores, frame counts, success flags and optical metrics for every task and seed. Runtimes vary by machine and workload.
 
 For a quick check, use `--seeds 3`. Add `--task tem-focus-stig` or `--task corrector-ronch` for a single mode. The optional `precision=True` argument to `align` requests additional STEM fits. The reported results use the default settings.
 
