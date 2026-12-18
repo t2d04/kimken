@@ -2,7 +2,7 @@
 
 **MIC HACK 3 · University of Florida Site**  
 International Machine Learning for Microscopy Hackathon · 15–17 December 2026  
-Jiyun Song, Jeonghyeon Kim, Kelechi Kenneth Anosike
+Jiyun Song, Jeonghyeon Kim, Kelechi Kenneth Anosike 
 
 **Challenge 3.8 · Autonomous TEM/STEM Alignment**  
 Challenge by Roberto dos Reis, Northwestern University
